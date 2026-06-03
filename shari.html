@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shari – AI Stylist</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#f0f0f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; min-height:100vh; }
+  :root {
+    --red:#B91C1C; --red-light:#DC2626; --red-pale:#FEF2F2; --red-mid:#FCA5A5;
+    --gray:#6B7280; --dark:#111827; --border:#E5E7EB; --bg:#FAFAFA;
+  }
+  /* Phone shell */
+  .phone { width:390px; min-height:844px; background:#fff; position:relative; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.25); border-radius:40px; margin:20px 0; }
+  /* Pages */
+  .page { display:none; flex-direction:column; flex:1; overflow-y:auto; padding-bottom:80px; }
+  .page.active { display:flex; }
+  /* Bottom nav */
+  .bottom-nav { position:fixed; bottom:20px; width:390px; background:#fff; border-top:1px solid var(--border); display:flex; z-index:100; border-radius:0 0 40px 40px; }
+  .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; padding:10px 0 14px; cursor:pointer; color:var(--gray); font-size:11px; gap:4px; }
+  .nav-item.active { color:var(--red); }
+  .nav-item svg { width:22px; height:22px; }
+  .nav-ai { background:var(--red); border-radius:50%; width:52px; height:52px; display:flex; align-items:center; justify-content:center; margin-top:-20px; box-shadow:0 4px 12px rgba(185,28,28,.4); }
+  .nav-ai svg { width:28px; height:28px; color:#fff; }
+  /* Header */
+  .header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; background:#fff; border-bottom:1px solid var(--border); flex-shrink:0; }
+  .logo { display:flex; align-items:center; gap:8px; }
+  .logo-icon { font-size:28px; }
+  .logo-text { font-family:Georgia,serif; font-size:26px; color:var(--red); font-weight:700; }
+  .logo-sub { font-size:9px; color:var(--gray); letter-spacing:2px; text-transform:uppercase; margin-top:-4px; }
+  .header-icons { display:flex; gap:16px; }
+  .icon-btn { position:relative; cursor:pointer; background:none; border:none; color:var(--dark); }
+  .badge { position:absolute; top:-5px; right:-6px; background:var(--red); color:#fff; font-size:9px; font-weight:700; border-radius:99px; padding:1px 4px; line-height:1.4; }
+  /* Search bar */
+  .search-bar { display:flex; gap:8px; padding:12px 16px; background:#fff; border-bottom:1px solid var(--border); flex-shrink:0; }
+  .search-input { flex:1; display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--border); border-radius:99px; padding:10px 14px; font-size:13px; color:var(--gray); }
+  .search-btn { background:var(--red); color:#fff; border:none; border-radius:99px; padding:10px 20px; font-size:13px; font-weight:600; cursor:pointer; }
+  /* Hero banner */
+  .hero { margin:16px; background:var(--red-pale); border-radius:16px; padding:20px; display:flex; align-items:center; justify-content:space-between; overflow:hidden; position:relative; }
+  .hero-text .tag { font-size:10px; font-weight:700; color:var(--red); letter-spacing:1px; text-transform:uppercase; }
+  .hero-text h2 { font-size:22px; font-weight:800; color:var(--dark); line-height:1.2; margin:4px 0; }
+  .hero-text p { font-size:12px; color:var(--gray); margin-bottom:14px; }
+  .hero-btn { background:var(--red); color:#fff; border:none; border-radius:99px; padding:10px 20px; font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .hero-img { font-size:64px; }
+  /* Feature pills */
+  .features { display:flex; justify-content:space-around; padding:16px; background:#fff; margin:0 0 8px; }
+  .feat { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:var(--dark); cursor:pointer; }
+  .feat-icon { font-size:24px; }
+  /* Section header */
+  .sec-head { display:flex; justify-content:space-between; align-items:center; padding:16px 16px 10px; }
+  .sec-title { font-size:16px; font-weight:700; color:var(--dark); }
+  .view-all { font-size:13px; color:var(--red); font-weight:600; cursor:pointer; display:flex; align-items:center; gap:2px; }
+  /* Shop cards */
+  .shops-row { display:flex; gap:12px; padding:0 16px 16px; overflow-x:auto; scrollbar-width:none; }
+  .shops-row::-webkit-scrollbar { display:none; }
+  .shop-card { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:80px; cursor:pointer; }
+  .shop-avatar { width:64px; height:64px; border-radius:50%; background:var(--border); overflow:hidden; border:2px solid var(--border); }
+  .shop-avatar img { width:100%; height:100%; object-fit:cover; }
+  .shop-name { font-size:12px; font-weight:600; color:var(--dark); text-align:center; }
+  .shop-meta { font-size:10px; color:var(--gray); }
+  /* Product grid */
+  .product-row { display:flex; gap:12px; padding:0 16px 16px; overflow-x:auto; scrollbar-width:none; }
+  .product-row::-webkit-scrollbar { display:none; }
+  .product-card { min-width:140px; background:#fff; border-radius:12px; border:1px solid var(--border); overflow:hidden; cursor:pointer; flex-shrink:0; }
+  .product-card:hover { box-shadow:0 4px 12px rgba(0,0,0,.08); }
+  .product-img { width:100%; height:150px; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:48px; position:relative; }
+  .heart-btn { position:absolute; top:8px; right:8px; background:#fff; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-size:14px; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+  .badge-tag { position:absolute; bottom:8px; left:8px; background:var(--red); color:#fff; font-size:9px; font-weight:700; padding:2px 6px; border-radius:4px; }
+  .product-info { padding:10px; }
+  .product-price { font-size:15px; font-weight:700; color:var(--dark); }
+  .product-discount { font-size:11px; color:var(--red); font-weight:600; margin-left:4px; }
+  .product-off { font-size:10px; color:#fff; background:var(--red); border-radius:3px; padding:1px 4px; margin-left:4px; }
+  /* Categories page */
+  .cat-layout { display:flex; flex:1; }
+  .cat-sidebar { width:110px; border-right:1px solid var(--border); background:var(--bg); flex-shrink:0; }
+  .cat-item { padding:14px 12px; display:flex; align-items:center; gap:8px; font-size:13px; color:var(--dark); cursor:pointer; border-left:3px solid transparent; }
+  .cat-item.active { color:var(--red); border-left-color:var(--red); background:#fff; font-weight:600; }
+  .cat-item svg { width:18px; height:18px; flex-shrink:0; }
+  .cat-main { flex:1; overflow-y:auto; padding-bottom:80px; }
+  /* Category banner */
+  .cat-banner { margin:12px; background:var(--red-pale); border-radius:12px; padding:16px; display:flex; justify-content:space-between; align-items:center; }
+  .cat-banner-text h3 { font-size:16px; font-weight:700; color:var(--red); }
+  .cat-banner-text p { font-size:12px; color:var(--gray); }
+  .cat-banner-img { font-size:48px; }
+  /* Category grid */
+  .cat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:0 12px 12px; }
+  .cat-grid-item { display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; }
+  .cat-circle { width:64px; height:64px; border-radius:50%; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:28px; }
+  .cat-label { font-size:11px; color:var(--dark); text-align:center; }
+  /* Style tags */
+  .style-tags { display:flex; flex-wrap:wrap; gap:8px; padding:0 12px 16px; }
+  .style-tag { border:1px solid var(--border); border-radius:99px; padding:8px 16px; font-size:13px; color:var(--dark); cursor:pointer; background:#fff; }
+  .style-tag:hover { border-color:var(--red); color:var(--red); }
+  /* Recommended items */
+  .rec-items { display:flex; gap:12px; padding:0 12px 16px; overflow-x:auto; scrollbar-width:none; }
+  .rec-item { min-width:140px; border-radius:12px; border:1px solid var(--border); overflow:hidden; cursor:pointer; flex-shrink:0; }
+  .rec-item-img { height:140px; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:40px; position:relative; }
+  .rec-item-info { padding:8px 10px; }
+  .rec-item-name { font-size:13px; font-weight:600; color:var(--dark); }
+  .rec-item-price { font-size:14px; font-weight:700; color:var(--dark); margin-top:2px; }
+  .rec-item-meta { font-size:11px; color:var(--gray); }
+  /* AI Stylist page */
+  .ai-page { background:#fff; display:flex; flex-direction:column; height:100%; }
+  .ai-header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); }
+  .ai-header h2 { font-size:17px; font-weight:700; color:var(--dark); }
+  .ai-body { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; align-items:center; }
+  .ai-avatar { width:90px; height:90px; background:var(--red); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:20px auto 16px; box-shadow:0 0 0 12px var(--red-pale); position:relative; }
+  .ai-sparkle { font-size:36px; color:#fff; }
+  .ai-greeting h3 { font-size:20px; font-weight:700; color:var(--dark); text-align:center; }
+  .ai-greeting p { font-size:14px; color:var(--gray); text-align:center; margin-top:4px; }
+  .ai-suggestions { width:100%; margin-top:24px; display:flex; flex-direction:column; gap:10px; }
+  .ai-suggestion { border:1px solid var(--border); border-radius:12px; padding:14px 16px; font-size:14px; color:var(--dark); cursor:pointer; display:flex; align-items:center; gap:10px; background:#fff; }
+  .ai-suggestion:hover { border-color:var(--red); background:var(--red-pale); }
+  .ai-footer { border-top:1px solid var(--border); padding:12px 16px; display:flex; align-items:center; gap:10px; flex-shrink:0; background:#fff; }
+  .ai-input { flex:1; border:1px solid var(--border); border-radius:99px; padding:12px 16px; font-size:14px; outline:none; background:var(--bg); }
+  .ai-send { width:40px; height:40px; background:var(--red); border-radius:50%; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+  .ai-tagline { font-size:10px; color:var(--gray); text-align:center; padding:8px; letter-spacing:1px; }
+  /* AI Setup page */
+  .setup-section { margin:0 16px 20px; }
+  .setup-step { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .step-num { width:28px; height:28px; background:var(--red); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex-shrink:0; }
+  .step-title { font-size:16px; font-weight:700; color:var(--dark); }
+  .step-subtitle { font-size:13px; color:var(--gray); margin:4px 0 12px 38px; }
+  /* Style picker */
+  .style-picker { display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+  .style-picker::-webkit-scrollbar { display:none; }
+  .style-pick-item { flex-shrink:0; width:100px; border-radius:12px; overflow:hidden; border:2px solid var(--border); cursor:pointer; position:relative; }
+  .style-pick-item.selected { border-color:var(--red); }
+  .style-pick-img { height:110px; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:36px; }
+  .style-pick-name { font-size:12px; font-weight:600; text-align:center; padding:6px; }
+  .check-mark { position:absolute; top:6px; right:6px; background:var(--red); color:#fff; border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:11px; }
+  /* Item type grid */
+  .item-type-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .item-type { border:1px solid var(--border); border-radius:10px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; font-size:11px; color:var(--dark); }
+  .item-type.selected { border-color:var(--red); background:var(--red-pale); color:var(--red); }
+  .item-type svg { width:24px; height:24px; }
+  /* Preferences textarea */
+  .pref-area { width:100%; border:1px solid var(--border); border-radius:12px; padding:14px; font-size:14px; font-family:inherit; resize:none; outline:none; background:var(--bg); height:90px; color:var(--dark); }
+  .char-count { text-align:right; font-size:11px; color:var(--gray); margin-top:4px; }
+  /* Generate btn */
+  .gen-btn { margin:8px 16px 24px; background:var(--red); color:#fff; border:none; border-radius:12px; padding:16px; font-size:16px; font-weight:700; width:calc(100% - 32px); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
+  /* Item detail */
+  .detail-header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:#fff; border-bottom:1px solid var(--border); }
+  .back-btn { font-size:20px; cursor:pointer; color:var(--dark); border:none; background:none; }
+  .detail-img-main { width:100%; height:320px; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:100px; position:relative; }
+  .img-counter { position:absolute; bottom:12px; right:12px; background:rgba(0,0,0,.5); color:#fff; font-size:12px; border-radius:99px; padding:3px 10px; }
+  .detail-body { padding:16px; }
+  .detail-name { font-size:20px; font-weight:700; color:var(--dark); }
+  .detail-price-row { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  .detail-price { font-size:24px; font-weight:800; color:var(--red); }
+  .detail-orig { font-size:15px; color:var(--gray); text-decoration:line-through; }
+  .detail-pct { background:var(--red); color:#fff; font-size:12px; font-weight:700; padding:2px 8px; border-radius:4px; }
+  .detail-badges { display:flex; gap:8px; margin:12px 0; }
+  .detail-badge { font-size:11px; color:var(--gray); border:1px solid var(--border); border-radius:99px; padding:4px 10px; display:flex; align-items:center; gap:4px; }
+  .detail-section { margin:16px 0; }
+  .detail-section-title { font-size:15px; font-weight:700; color:var(--dark); margin-bottom:10px; }
+  .detail-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); font-size:14px; }
+  .detail-row-label { color:var(--gray); }
+  .detail-row-val { color:var(--dark); font-weight:500; display:flex; align-items:center; gap:6px; }
+  .detail-actions { display:flex; gap:10px; padding:16px; background:#fff; border-top:1px solid var(--border); position:sticky; bottom:0; }
+  .btn-outline { flex:1; border:1px solid var(--border); border-radius:10px; padding:14px; font-size:14px; font-weight:600; color:var(--dark); background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .btn-solid { flex:2; border:none; border-radius:10px; padding:14px; font-size:14px; font-weight:700; color:#fff; background:var(--red); cursor:pointer; }
+  /* Cart */
+  .cart-header { padding:16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); }
+  .cart-header h2 { font-size:17px; font-weight:700; color:var(--dark); }
+  .cart-edit { font-size:14px; color:var(--red); font-weight:600; cursor:pointer; }
+  .free-ship-bar { margin:12px 16px; background:var(--red-pale); border-radius:8px; padding:10px 14px; font-size:13px; color:var(--red); }
+  .cart-item { display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); }
+  .cart-check { width:20px; height:20px; border-radius:4px; border:1.5px solid var(--border); background:var(--red); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .cart-item-img { width:72px; height:72px; border-radius:8px; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:32px; flex-shrink:0; }
+  .cart-item-info { flex:1; }
+  .cart-item-name { font-size:14px; font-weight:600; color:var(--dark); }
+  .cart-item-meta { font-size:12px; color:var(--gray); margin:2px 0; }
+  .cart-item-price { font-size:15px; font-weight:700; color:var(--dark); }
+  .cart-qty { display:flex; align-items:center; gap:8px; margin-top:6px; }
+  .qty-btn { width:28px; height:28px; border:1px solid var(--border); border-radius:6px; background:#fff; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .qty-num { font-size:14px; font-weight:600; color:var(--dark); min-width:16px; text-align:center; }
+  .cart-footer { padding:14px 16px; border-top:1px solid var(--border); background:#fff; position:sticky; bottom:0; }
+  .cart-total-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .cart-total-label { font-size:14px; color:var(--gray); }
+  .cart-total-val { font-size:20px; font-weight:800; color:var(--dark); }
+  .cart-saved { font-size:13px; color:var(--red); font-weight:600; }
+  .checkout-btn { width:100%; background:var(--red); color:#fff; border:none; border-radius:12px; padding:16px; font-size:16px; font-weight:700; cursor:pointer; }
+  /* Checkout */
+  .checkout-head { text-align:center; padding:20px 16px 12px; border-bottom:1px solid var(--border); font-size:17px; font-weight:700; color:var(--dark); }
+  .checkout-section { margin:16px; background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .checkout-section-head { padding:14px 16px; border-bottom:1px solid var(--border); font-size:15px; font-weight:700; color:var(--dark); }
+  .checkout-row { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; }
+  .checkout-row:last-child { border-bottom:none; }
+  .checkout-label { font-size:13px; color:var(--gray); }
+  .checkout-val { font-size:14px; color:var(--dark); font-weight:500; text-align:right; }
+  .checkout-change { font-size:13px; color:var(--red); font-weight:600; margin-left:8px; cursor:pointer; }
+  .ship-option { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; }
+  .ship-option:last-child { border-bottom:none; }
+  .ship-radio { width:18px; height:18px; border-radius:50%; border:2px solid var(--red); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .ship-radio.checked::after { content:''; width:8px; height:8px; background:var(--red); border-radius:50%; display:block; }
+  .ship-label { font-size:14px; font-weight:600; color:var(--dark); }
+  .ship-sub { font-size:12px; color:var(--gray); }
+  .ship-price { font-size:14px; font-weight:600; color:var(--dark); }
+  .pay-option { display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; }
+  .pay-option:last-child { border-bottom:none; }
+  .pay-icon { font-size:22px; }
+  .pay-label { font-size:14px; color:var(--dark); flex:1; }
+  .checkout-total-row { display:flex; justify-content:space-between; align-items:center; padding:16px; }
+  .checkout-total-label { font-size:15px; color:var(--gray); }
+  .checkout-total-val { font-size:18px; font-weight:800; color:var(--red); }
+  .place-order-btn { margin:0 16px 24px; width:calc(100% - 32px); background:var(--red); color:#fff; border:none; border-radius:12px; padding:16px; font-size:16px; font-weight:700; cursor:pointer; }
+  /* Profile */
+  .profile-head { padding:20px 16px 16px; display:flex; align-items:center; justify-content:space-between; }
+  .profile-user { display:flex; align-items:center; gap:14px; }
+  .profile-avatar { width:64px; height:64px; border-radius:50%; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:28px; border:2px solid var(--red-mid); overflow:hidden; }
+  .profile-name { font-size:17px; font-weight:700; color:var(--dark); }
+  .profile-link { font-size:13px; color:var(--red); cursor:pointer; }
+  .profile-stats { display:flex; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .stat { flex:1; padding:14px 0; display:flex; flex-direction:column; align-items:center; border-right:1px solid var(--border); }
+  .stat:last-child { border-right:none; }
+  .stat-val { font-size:20px; font-weight:800; color:var(--dark); }
+  .stat-label { font-size:11px; color:var(--gray); }
+  .orders-status { display:flex; justify-content:space-around; padding:16px; border-bottom:1px solid var(--border); }
+  .order-status { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:var(--gray); cursor:pointer; }
+  .order-status svg { width:28px; height:28px; }
+  .menu-item { display:flex; align-items:center; padding:16px; border-bottom:1px solid var(--border); cursor:pointer; gap:14px; }
+  .menu-icon { font-size:20px; }
+  .menu-label { flex:1; font-size:15px; color:var(--dark); }
+  .menu-arrow { color:var(--gray); }
+  /* Notifications */
+  .notif-tabs { display:flex; border-bottom:1px solid var(--border); background:#fff; }
+  .notif-tab { flex:1; padding:14px 0; text-align:center; font-size:13px; font-weight:600; color:var(--gray); cursor:pointer; border-bottom:2px solid transparent; }
+  .notif-tab.active { color:var(--red); border-bottom-color:var(--red); }
+  .notif-item { display:flex; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; }
+  .notif-img { width:48px; height:48px; border-radius:8px; background:var(--red-pale); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+  .notif-content { flex:1; }
+  .notif-title { font-size:14px; font-weight:600; color:var(--dark); }
+  .notif-desc { font-size:13px; color:var(--gray); margin-top:2px; line-height:1.4; }
+  .notif-time { font-size:11px; color:var(--gray); white-space:nowrap; }
+  .notif-dot { width:8px; height:8px; background:var(--red); border-radius:50%; flex-shrink:0; margin-top:6px; }
+  /* Live Auction */
+  .auction-header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); background:#fff; }
+  .auction-badge { background:var(--red); color:#fff; font-size:12px; font-weight:700; padding:5px 12px; border-radius:99px; display:flex; align-items:center; gap:6px; }
+  .auction-badge::before { content:''; width:8px; height:8px; background:#fff; border-radius:50%; animation:blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .auction-num { font-size:13px; color:var(--gray); }
+  .watchers { font-size:13px; color:var(--gray); display:flex; align-items:center; gap:4px; }
+  .auction-img-area { padding:12px; background:#fff; display:flex; gap:10px; }
+  .auction-main-img { flex:1; height:260px; background:var(--red-pale); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:80px; position:relative; }
+  .auction-thumbs { display:flex; flex-direction:column; gap:8px; width:68px; }
+  .auction-thumb { height:80px; background:var(--red-pale); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:28px; border:2px solid transparent; cursor:pointer; }
+  .auction-thumb.selected { border-color:var(--red); }
+  .auction-dots { display:flex; justify-content:center; gap:6px; padding:8px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--border); }
+  .dot.active { background:var(--red); }
+  .auction-body { padding:16px; background:#fff; margin-top:8px; }
+  .auction-title-row { display:flex; justify-content:space-between; align-items:flex-start; }
+  .auction-title { font-size:18px; font-weight:700; color:var(--dark); }
+  .timer { font-size:16px; font-weight:700; color:var(--red); }
+  .ends-in { font-size:11px; color:var(--gray); text-align:right; }
+  .trusted-badge { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:99px; padding:5px 12px; font-size:12px; color:var(--dark); margin-top:8px; }
+  .bid-info { background:var(--red-pale); border-radius:12px; padding:14px; margin:14px 0; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .bid-label { font-size:11px; color:var(--gray); }
+  .bid-val { font-size:20px; font-weight:800; color:var(--red); margin-top:2px; }
+  .bid-val-sm { font-size:15px; font-weight:700; color:var(--dark); margin-top:2px; }
+  .bidder-row { display:flex; align-items:center; gap:8px; }
+  .bidder-avatar { width:24px; height:24px; border-radius:50%; background:var(--border); display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .bidder-name { font-size:13px; color:var(--dark); font-weight:500; }
+  .bid-buttons { display:flex; gap:8px; margin:14px 0; }
+  .bid-quick { flex:1; border:1.5px solid var(--border); border-radius:10px; padding:12px; font-size:15px; font-weight:700; color:var(--dark); background:#fff; cursor:pointer; text-align:center; }
+  .bid-quick:hover { border-color:var(--red); color:var(--red); }
+  .bid-input-row { display:flex; gap:10px; margin:10px 0; }
+  .bid-currency { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; font-size:15px; color:var(--gray); }
+  .bid-input { flex:1; border:1px solid var(--border); border-radius:10px; padding:14px; font-size:15px; font-family:inherit; outline:none; }
+  .bid-now-btn { background:var(--red); color:#fff; border:none; border-radius:10px; padding:14px 24px; font-size:15px; font-weight:700; cursor:pointer; }
+  .bid-terms { font-size:11px; color:var(--gray); text-align:center; margin-top:8px; }
+  .bid-terms a { color:var(--red); }
+  .auction-details { margin:8px 16px 16px; background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .auction-details-title { padding:14px 16px; font-size:15px; font-weight:700; color:var(--dark); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+  .auction-detail-row { display:flex; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--border); font-size:14px; }
+  .auction-detail-row:last-child { border-bottom:none; }
+  .auction-detail-label { color:var(--gray); }
+  .auction-detail-val { color:var(--dark); font-weight:600; }
+  /* Stars */
+  .stars { color:#F59E0B; font-size:13px; }
+  /* Rating row */
+  .rating-row { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--gray); margin:4px 0; }
+  /* Scrollbar hide */
+  .cat-main::-webkit-scrollbar { display:none; }
+  .page::-webkit-scrollbar { display:none; }
+  .page { scrollbar-width:none; }
+  /* Animations */
+  .page { animation:fadeIn .2s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- ===== HOME PAGE ===== -->
+  <div class="page active" id="page-home">
+    <div class="header">
+      <div class="logo">
+        <span class="logo-icon">👗</span>
+        <div>
+          <div class="logo-text">Shari ♡</div>
+          <div class="logo-sub">AI Stylist</div>
+        </div>
+      </div>
+      <div class="header-icons">
+        <button class="icon-btn">🔍</button>
+        <button class="icon-btn">
+          🛒
+          <span class="badge">3</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <div class="search-input">🔍 Search secondhand clothes, styles, or brands</div>
+      <button class="search-btn">Search</button>
+    </div>
+
+    <div class="hero">
+      <div class="hero-text">
+        <div class="tag">✦ AI STYLIST</div>
+        <h2>Let AI<br>style you</h2>
+        <p>From secondhand finds<br>in our app</p>
+        <button class="hero-btn" onclick="showPage('ai-setup')">Try it now ➜</button>
+      </div>
+      <div class="hero-img">👗</div>
+    </div>
+
+    <div class="features">
+      <div class="feat"><div class="feat-icon">🏷️</div>Deals</div>
+      <div class="feat"><div class="feat-icon">🚚</div>Free Shipping</div>
+      <div class="feat"><div class="feat-icon">🛡️</div>Trusted Sellers</div>
+      <div class="feat"><div class="feat-icon">✨</div>New Arrivals</div>
+      <div class="feat" onclick="showPage('ai-chat')"><div class="feat-icon">🤖</div>AI Stylist</div>
+    </div>
+
+    <div class="sec-head">
+      <span class="sec-title">Recommended Shops</span>
+      <span class="view-all">View all ›</span>
+    </div>
+    <div class="shops-row">
+      <div class="shop-card">
+        <div class="shop-avatar" style="background:#d4b896;display:flex;align-items:center;justify-content:center;font-size:28px;">👤</div>
+        <div class="shop-name">minimal.closet</div>
+        <div class="shop-meta"><span class="stars">★</span> 4.9 · 2.1K sold</div>
+      </div>
+      <div class="shop-card">
+        <div class="shop-avatar" style="background:#8b7355;display:flex;align-items:center;justify-content:center;font-size:28px;">👤</div>
+        <div class="shop-name">secondcha</div>
+        <div class="shop-meta"><span class="stars">★</span> 4.8 · 1.6K sold</div>
+      </div>
+      <div class="shop-card">
+        <div class="shop-avatar" style="background:#c4a882;display:flex;align-items:center;justify-content:center;font-size:28px;">👤</div>
+        <div class="shop-name">softgirl.th</div>
+        <div class="shop-meta"><span class="stars">★</span> 4.9 · 3.2K sold</div>
+      </div>
+      <div class="shop-card">
+        <div class="shop-avatar" style="background:#2d2d2d;display:flex;align-items:center;justify-content:center;font-size:28px;">👤</div>
+        <div class="shop-name">vintage.day</div>
+        <div class="shop-meta"><span class="stars">★</span> 4.8 · 2.4K sold</div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <span class="sec-title">Popular Items</span>
+      <span class="view-all">View all ›</span>
+    </div>
+    <div class="product-row">
+      <div class="product-card" onclick="showPage('item-detail')">
+        <div class="product-img">👚<div class="heart-btn">🤍</div></div>
+        <div class="product-info">
+          <div class="product-price">$12.00 <span class="product-off">20% OFF</span></div>
+          <div style="font-size:10px;background:var(--red);color:#fff;display:inline-block;padding:2px 6px;border-radius:3px;margin-top:4px">Bestseller</div>
+        </div>
+      </div>
+      <div class="product-card" onclick="showPage('item-detail')">
+        <div class="product-img" style="background:#fde8e8;">🧥<div class="heart-btn">🤍</div></div>
+        <div class="product-info">
+          <div class="product-price">$15.00 <span class="product-off">15% OFF</span></div>
+          <div style="font-size:10px;background:var(--red);color:#fff;display:inline-block;padding:2px 6px;border-radius:3px;margin-top:4px">Bestseller</div>
+        </div>
+      </div>
+      <div class="product-card" onclick="showPage('item-detail')">
+        <div class="product-img" style="background:#e8eef5;">👖<div class="heart-btn">🤍</div></div>
+        <div class="product-info">
+          <div class="product-price">$18.00 <span class="product-off">10% OFF</span></div>
+        </div>
+      </div>
+      <div class="product-card" onclick="showPage('item-detail')">
+        <div class="product-img" style="background:#f5f0e8;">👜<div class="heart-btn">🤍</div></div>
+        <div class="product-info">
+          <div class="product-price">$9.00</div>
+          <div style="font-size:10px;background:var(--red);color:#fff;display:inline-block;padding:2px 6px;border-radius:3px;margin-top:4px">Bestseller</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CATEGORIES PAGE ===== -->
+  <div class="page" id="page-categories">
+    <div class="header" style="border-bottom:none;padding:14px 16px;">
+      <div style="font-size:17px;font-weight:700;color:var(--dark)">Categories</div>
+      <div class="header-icons">
+        <button class="icon-btn">🔍</button>
+        <button class="icon-btn">🛒<span class="badge">3</span></button>
+      </div>
+    </div>
+    <div class="cat-layout" style="flex:1;overflow:hidden;">
+      <div class="cat-sidebar">
+        <div class="cat-item active">All Categories</div>
+        <div class="cat-item">Tops</div>
+        <div class="cat-item">Bottoms</div>
+        <div class="cat-item">Dresses</div>
+        <div class="cat-item">Outerwear</div>
+        <div class="cat-item">Shoes</div>
+        <div class="cat-item">Bags</div>
+        <div class="cat-item">Accessories</div>
+        <div class="cat-item">Activewear</div>
+        <div class="cat-item">Vintage</div>
+        <div class="cat-item">Designer</div>
+        <div class="cat-item">Men</div>
+        <div class="cat-item">Kids</div>
+      </div>
+      <div class="cat-main" style="overflow-y:auto;padding-bottom:80px;">
+        <div class="cat-banner">
+          <div class="cat-banner-text">
+            <h3>Find your next favorite</h3>
+            <p>Secondhand pieces, endless styles</p>
+          </div>
+          <div class="cat-banner-img">👗</div>
+        </div>
+
+        <div class="sec-head"><span class="sec-title">Shop by Category</span></div>
+        <div class="cat-grid">
+          <div class="cat-grid-item"><div class="cat-circle">👚</div><div class="cat-label">Tops</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">👖</div><div class="cat-label">Bottoms</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">👗</div><div class="cat-label">Dresses</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">🧥</div><div class="cat-label">Outerwear</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">👟</div><div class="cat-label">Shoes</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">👜</div><div class="cat-label">Bags</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">📿</div><div class="cat-label">Accessories</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">🩱</div><div class="cat-label">Activewear</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">🕰️</div><div class="cat-label">Vintage</div></div>
+          <div class="cat-grid-item"><div class="cat-circle">💎</div><div class="cat-label">Designer</div></div>
+        </div>
+
+        <div class="sec-head"><span class="sec-title">Shop by Style</span></div>
+        <div class="style-tags">
+          <div class="style-tag">Y2K</div>
+          <div class="style-tag">Minimal</div>
+          <div class="style-tag">Soft Girl</div>
+          <div class="style-tag">Vintage</div>
+          <div class="style-tag">Streetwear</div>
+          <div class="style-tag">Preppy</div>
+          <div class="style-tag">Korean</div>
+          <div class="style-tag">Casual</div>
+        </div>
+
+        <div class="sec-head">
+          <span class="sec-title">Recommended for you</span>
+          <span class="view-all">View all ›</span>
+        </div>
+        <div class="rec-items">
+          <div class="rec-item" onclick="showPage('item-detail')">
+            <div class="rec-item-img">👚<div class="heart-btn" style="position:absolute;top:8px;right:8px">🤍</div></div>
+            <div class="rec-item-info">
+              <div class="rec-item-name">Linen Shirt</div>
+              <div class="rec-item-price">$14.00</div>
+              <div class="rec-item-meta"><span class="stars">★</span> 4.9 · 120 sold</div>
+            </div>
+          </div>
+          <div class="rec-item" onclick="showPage('item-detail')">
+            <div class="rec-item-img">👖<div class="heart-btn" style="position:absolute;top:8px;right:8px">🤍</div></div>
+            <div class="rec-item-info">
+              <div class="rec-item-name">Wide Leg Jeans</div>
+              <div class="rec-item-price">$18.00</div>
+              <div class="rec-item-meta"><span class="stars">★</span> 4.8 · 96 sold</div>
+            </div>
+          </div>
+          <div class="rec-item" onclick="showPage('item-detail')">
+            <div class="rec-item-img" style="background:#fde8e8;">🧥<div class="heart-btn" style="position:absolute;top:8px;right:8px">🤍</div></div>
+            <div class="rec-item-info">
+              <div class="rec-item-name">Knit Cardigan</div>
+              <div class="rec-item-price">$15.00</div>
+              <div class="rec-item-meta"><span class="stars">★</span> 4.9 · 156 sold</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AI STYLIST CHAT PAGE ===== -->
+  <div class="page" id="page-ai-chat" style="padding-bottom:0;">
+    <div class="ai-header">
+      <button class="back-btn" onclick="showPage('home')">←</button>
+      <h2>AI Stylist</h2>
+      <button class="icon-btn">🕐</button>
+    </div>
+    <div class="ai-body">
+      <div style="position:relative;display:inline-block;margin:20px auto 0;">
+        <div class="ai-avatar"><span class="ai-sparkle">✦</span></div>
+        <div style="position:absolute;top:-10px;left:-20px;font-size:20px;color:var(--red-mid);opacity:.6">♡</div>
+        <div style="position:absolute;bottom:-5px;right:-18px;font-size:18px;color:var(--red-mid);opacity:.6">♡</div>
+      </div>
+      <div class="ai-greeting" style="margin-top:20px;">
+        <h3>Hi there! 👋</h3>
+        <p>I'm your AI stylist.<br>How can I help you today?</p>
+      </div>
+      <div class="ai-suggestions">
+        <div class="ai-suggestion" onclick="showPage('ai-setup')">🧥 Create an outfit for a casual day out</div>
+        <div class="ai-suggestion">🌟 Find Y2K outfits under $20</div>
+        <div class="ai-suggestion">💕 What should I wear to a date?</div>
+        <div class="ai-suggestion" onclick="showPage('item-detail')">✨ Help me style this item</div>
+      </div>
+    </div>
+    <div class="ai-footer">
+      <button class="icon-btn">📎</button>
+      <input class="ai-input" type="text" placeholder="Type a message...">
+      <button class="ai-send" onclick="showPage('ai-setup')">➤</button>
+    </div>
+    <div class="ai-tagline">✦ AI STYLES YOU, SECONDHAND YOU LOVE ✦</div>
+  </div>
+
+  <!-- ===== AI SETUP PAGE ===== -->
+  <div class="page" id="page-ai-setup">
+    <div class="ai-header">
+      <div style="font-size:17px;font-weight:700;color:var(--dark)">AI Stylist</div>
+      <button class="icon-btn">🕐</button>
+    </div>
+    <div style="padding:20px 16px 12px;background:var(--red-pale);margin:0;display:flex;align-items:center;gap:14px;">
+      <div style="font-size:32px;">👗</div>
+      <div>
+        <div style="font-size:20px;font-weight:800;color:var(--red)">Let AI style you ✦</div>
+        <div style="font-size:13px;color:var(--dark)">Choose your style and tell us what you have in mind.</div>
+        <div style="font-size:13px;color:var(--dark)">AI will create the perfect outfit for you ♡</div>
+      </div>
+    </div>
+
+    <div style="height:12px;"></div>
+
+    <div class="setup-section">
+      <div class="setup-step">
+        <div class="step-num">1</div>
+        <div class="step-title">Choose your style</div>
+        <span style="flex:1;text-align:right;color:var(--gray)">›</span>
+      </div>
+      <div class="style-picker">
+        <div class="style-pick-item selected">
+          <div class="style-pick-img">👒</div>
+          <div class="style-pick-name">Y2K</div>
+          <div class="check-mark">✓</div>
+        </div>
+        <div class="style-pick-item">
+          <div class="style-pick-img">🤍</div>
+          <div class="style-pick-name">Minimal</div>
+        </div>
+        <div class="style-pick-item">
+          <div class="style-pick-img">🎀</div>
+          <div class="style-pick-name">Soft Girl</div>
+        </div>
+        <div class="style-pick-item">
+          <div class="style-pick-img">🧢</div>
+          <div class="style-pick-name">Streetwear</div>
+        </div>
+        <div class="style-pick-item">
+          <div class="style-pick-img">🕰️</div>
+          <div class="style-pick-name">Vintage</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-step">
+        <div class="step-num">2</div>
+        <div class="step-title">What would you like to include?</div>
+      </div>
+      <div class="step-subtitle">Select the items you want in your outfit</div>
+      <div class="item-type-grid">
+        <div class="item-type selected">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3L3 8h18l-3-5H6z"/><rect x="3" y="8" width="18" height="13" rx="1"/></svg>
+          Tops
+        </div>
+        <div class="item-type selected">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3v10a5 5 0 0010 0V3M5 21h14"/></svg>
+          Bottoms
+        </div>
+        <div class="item-type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3l7 4 7-4v18l-7-4-7 4V3z"/></svg>
+          Dresses
+        </div>
+        <div class="item-type selected">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12l2 8H4L6 3z"/><path d="M4 11v10h16V11"/></svg>
+          Skirts
+        </div>
+        <div class="item-type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3l-3 6h4v12h10V9h4L18 3H6z"/></svg>
+          Outerwear
+        </div>
+        <div class="item-type selected">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2h12a1 1 0 011 1v3a8 8 0 01-8 8 8 8 0 01-8-8V3a1 1 0 011-1z"/><path d="M12 13v9M8 22h8"/></svg>
+          Bags
+        </div>
+        <div class="item-type selected">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 8a5 5 0 00-10 0v8a5 5 0 0010 0V8z"/></svg>
+          Shoes
+        </div>
+        <div class="item-type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2c-4 0-7 2-7 5s7 14 7 14 7-11 7-14-3-5-7-5z"/></svg>
+          Hats
+        </div>
+        <div class="item-type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 5V3M12 21v-2M5 12H3M21 12h-2"/></svg>
+          Accessories
+        </div>
+        <div class="item-type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4a4 4 0 00-4 4v4h8V8a4 4 0 00-4-4zM8 12v5a4 4 0 008 0v-5"/></svg>
+          Socks
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-step">
+        <div class="step-num">3</div>
+        <div class="step-title">Any preferences? <span style="font-weight:400;color:var(--gray)">(Optional)</span></div>
+      </div>
+      <div class="step-subtitle">E.g. casual for everyday, date night, want something cute, prefer neutral colors, under $30, etc.</div>
+      <textarea class="pref-area" placeholder="Tell us more..." oninput="this.nextElementSibling.textContent=this.value.length+'/200'"></textarea>
+      <div class="char-count">0/200</div>
+    </div>
+
+    <button class="gen-btn" onclick="showPage('ai-chat')">✦ Generate Outfit</button>
+  </div>
+
+  <!-- ===== ITEM DETAIL PAGE ===== -->
+  <div class="page" id="page-item-detail" style="padding-bottom:0;">
+    <div class="detail-header">
+      <button class="back-btn" onclick="history.go(-1) || showPage('home')">←</button>
+      <div class="header-icons">
+        <button class="icon-btn">↗</button>
+        <button class="icon-btn">🛒<span class="badge">2</span></button>
+        <button class="icon-btn">⋯</button>
+      </div>
+    </div>
+    <div style="overflow-y:auto;flex:1;">
+      <div class="detail-img-main">🧥
+        <div style="position:absolute;top:12px;left:12px;font-size:22px;cursor:pointer">🤍</div>
+        <div class="img-counter">1/6</div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-name">Vintage Red Knit Cardigan</div>
+        <div class="detail-price-row">
+          <span class="detail-price">$15.00</span>
+          <span class="detail-orig">$20.00</span>
+          <span class="detail-pct">25% OFF</span>
+        </div>
+        <div class="rating-row">
+          <span class="stars">★</span> 4.9 (128) · 156 sold
+        </div>
+        <div class="detail-badges">
+          <div class="detail-badge">♻ Secondhand</div>
+          <div class="detail-badge">✅ Good condition</div>
+          <div class="detail-badge">🚀 Ready to ship</div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">Details</div>
+          <div class="detail-row"><span class="detail-row-label">Brand</span><span class="detail-row-val">Unknown ›</span></div>
+          <div class="detail-row"><span class="detail-row-label">Size</span><span class="detail-row-val">M ›</span></div>
+          <div class="detail-row"><span class="detail-row-label">Condition</span><span class="detail-row-val">Good ›</span></div>
+          <div style="padding:12px 0;font-size:14px;color:var(--red);cursor:pointer;font-weight:600">See more ›</div>
+        </div>
+
+        <div style="height:16px;"></div>
+        <div style="font-size:15px;font-weight:700;color:var(--dark);margin-bottom:12px;">You may also like</div>
+        <div class="product-row" style="padding:0 0 16px;">
+          <div class="product-card" style="min-width:120px;">
+            <div class="product-img" style="height:120px;">🧣</div>
+            <div class="product-info"><div class="product-price">$12.00</div></div>
+          </div>
+          <div class="product-card" style="min-width:120px;">
+            <div class="product-img" style="height:120px;background:#f5f0e8;">🧢</div>
+            <div class="product-info"><div class="product-price">$8.00</div></div>
+          </div>
+          <div class="product-card" style="min-width:120px;">
+            <div class="product-img" style="height:120px;background:#fde8e8;">📿</div>
+            <div class="product-info"><div class="product-price">$6.00</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <button class="btn-outline">💬 Chat</button>
+      <button class="btn-outline">🤍 Like</button>
+      <button class="btn-solid" onclick="showPage('cart')">Add to Cart</button>
+      <button class="btn-solid" style="background:var(--dark);" onclick="showPage('checkout')">Buy Now</button>
+    </div>
+  </div>
+
+  <!-- ===== CART PAGE ===== -->
+  <div class="page" id="page-cart">
+    <div class="cart-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="back-btn" onclick="showPage('home')">←</button>
+        <div style="font-size:17px;font-weight:700;color:var(--dark)">My Cart (3)</div>
+      </div>
+      <span class="cart-edit">Edit</span>
+    </div>
+    <div class="free-ship-bar">🚚 You're <strong>$15.00 away</strong> from free shipping!</div>
+
+    <div class="cart-item">
+      <div class="cart-check">✓</div>
+      <div class="cart-item-img">🧥</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">Vintage Red Knit Cardigan</div>
+        <div class="cart-item-meta">M / Red</div>
+        <div class="cart-item-price">$15.00</div>
+        <div class="cart-qty">
+          <button class="qty-btn">−</button>
+          <span class="qty-num">1</span>
+          <button class="qty-btn">+</button>
+        </div>
+      </div>
+      <div style="font-size:16px;cursor:pointer;color:var(--gray)">🤍</div>
+    </div>
+    <div class="cart-item">
+      <div class="cart-check">✓</div>
+      <div class="cart-item-img" style="background:#e8eef5;">👖</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">High Waist Denim Skirt</div>
+        <div class="cart-item-meta">S / Blue</div>
+        <div class="cart-item-price">$18.00</div>
+        <div class="cart-qty">
+          <button class="qty-btn">−</button>
+          <span class="qty-num">1</span>
+          <button class="qty-btn">+</button>
+        </div>
+      </div>
+      <div style="font-size:16px;cursor:pointer;color:var(--gray)">🤍</div>
+    </div>
+    <div class="cart-item">
+      <div class="cart-check">✓</div>
+      <div class="cart-item-img" style="background:#f5f0e8;">👜</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">Canvas Tote Bag</div>
+        <div class="cart-item-meta">One Size / Brown</div>
+        <div class="cart-item-price">$9.00</div>
+        <div class="cart-qty">
+          <button class="qty-btn">−</button>
+          <span class="qty-num">1</span>
+          <button class="qty-btn">+</button>
+        </div>
+      </div>
+      <div style="font-size:16px;cursor:pointer;color:var(--gray)">🤍</div>
+    </div>
+
+    <div style="flex:1;"></div>
+    <div class="cart-footer">
+      <div class="cart-total-row">
+        <div>
+          <div class="cart-total-label">☑ Select All &nbsp;·&nbsp; Total (3 items)</div>
+          <div class="cart-total-val">$42.00 <span class="cart-saved">Saved $5.00</span></div>
+        </div>
+      </div>
+      <button class="checkout-btn" onclick="showPage('checkout')">Checkout</button>
+    </div>
+  </div>
+
+  <!-- ===== CHECKOUT PAGE ===== -->
+  <div class="page" id="page-checkout">
+    <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);">
+      <button class="back-btn" onclick="showPage('cart')">←</button>
+      <div class="checkout-head" style="padding:0;border:none;flex:1;">Checkout</div>
+    </div>
+
+    <div class="checkout-section">
+      <div class="checkout-section-head">Shipping Address</div>
+      <div class="checkout-row">
+        <div>
+          <div style="font-size:14px;font-weight:600;color:var(--dark);">Jane Smith</div>
+          <div style="font-size:13px;color:var(--gray);margin-top:4px;line-height:1.6;">123 Green St.<br>Bangkok, 10110<br>Thailand<br>+66 81 234 5678</div>
+        </div>
+        <div><span class="checkout-change">Change ›</span></div>
+      </div>
+    </div>
+
+    <div class="checkout-section">
+      <div class="checkout-section-head">Shipping Method</div>
+      <div class="ship-option">
+        <div style="flex:1;">
+          <div class="ship-label">Standard Shipping</div>
+          <div class="ship-sub">3–5 business days</div>
+        </div>
+        <div class="ship-price" style="color:var(--red);font-weight:700;">Free</div>
+        <div style="width:10px;"></div>
+        <div class="ship-radio checked"></div>
+      </div>
+      <div class="ship-option">
+        <div style="flex:1;">
+          <div class="ship-label">Express Shipping</div>
+          <div class="ship-sub">1–2 business days</div>
+        </div>
+        <div class="ship-price">$4.00</div>
+        <div style="width:10px;"></div>
+        <div class="ship-radio"></div>
+      </div>
+    </div>
+
+    <div class="checkout-section">
+      <div class="checkout-section-head">Payment Method</div>
+      <div class="pay-option">
+        <div class="pay-icon">💳</div>
+        <div class="pay-label">Credit / Debit Card</div>
+        <div class="ship-radio checked"></div>
+      </div>
+      <div class="pay-option">
+        <div class="pay-icon">🇹🇭</div>
+        <div class="pay-label">PromptPay</div>
+        <div class="ship-radio"></div>
+      </div>
+      <div class="pay-option">
+        <div class="pay-icon">🟠</div>
+        <div class="pay-label">TrueMoney Wallet</div>
+        <div class="ship-radio"></div>
+      </div>
+    </div>
+
+    <div class="checkout-total-row">
+      <div class="checkout-total-label">Total (3 items)</div>
+      <div class="checkout-total-val">$42.00</div>
+    </div>
+    <button class="place-order-btn" onclick="showPage('profile')">Place Order</button>
+  </div>
+
+  <!-- ===== PROFILE PAGE ===== -->
+  <div class="page" id="page-profile">
+    <div style="display:flex;justify-content:flex-end;gap:14px;padding:14px 16px 0;">
+      <button class="icon-btn">⚙️</button>
+      <button class="icon-btn">🔔</button>
+    </div>
+    <div class="profile-head">
+      <div class="profile-user">
+        <div class="profile-avatar">👤</div>
+        <div>
+          <div class="profile-name">Jane Smith</div>
+          <div class="profile-link">View and edit profile ›</div>
+        </div>
+      </div>
+    </div>
+    <div class="profile-stats">
+      <div class="stat"><div class="stat-val">12</div><div class="stat-label">Orders</div></div>
+      <div class="stat"><div class="stat-val">28</div><div class="stat-label">Wishlist</div></div>
+      <div class="stat"><div class="stat-val">15</div><div class="stat-label">Reviews</div></div>
+      <div class="stat"><div class="stat-val">3</div><div class="stat-label">Coupons</div></div>
+    </div>
+
+    <div class="sec-head">
+      <span class="sec-title">My Orders</span>
+      <span class="view-all">View All ›</span>
+    </div>
+    <div class="orders-status">
+      <div class="order-status">💳<div>To Pay</div></div>
+      <div class="order-status">📦<div>To Ship</div></div>
+      <div class="order-status">🚚<div>To Receive</div></div>
+      <div class="order-status">✅<div>Completed</div></div>
+      <div class="order-status">❌<div>Cancelled</div></div>
+    </div>
+
+    <div class="menu-item"><div class="menu-icon">🏪</div><div class="menu-label">My Listings</div><div class="menu-arrow">›</div></div>
+    <div class="menu-item"><div class="menu-icon">🤍</div><div class="menu-label">Wishlist</div><div class="menu-arrow">›</div></div>
+    <div class="menu-item"><div class="menu-icon">🕐</div><div class="menu-label">Recently Viewed</div><div class="menu-arrow">›</div></div>
+    <div class="menu-item"><div class="menu-icon">🏷️</div><div class="menu-label">Coupons</div><div class="menu-arrow">›</div></div>
+    <div class="menu-item"><div class="menu-icon">❓</div><div class="menu-label">Help Center</div><div class="menu-arrow">›</div></div>
+    <div class="menu-item"><div class="menu-icon">⚙️</div><div class="menu-label">Settings</div><div class="menu-arrow">›</div></div>
+  </div>
+
+  <!-- ===== NOTIFICATIONS PAGE ===== -->
+  <div class="page" id="page-notif">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--border);">
+      <button class="back-btn" onclick="showPage('home')">←</button>
+      <div style="font-size:17px;font-weight:700;color:var(--dark)">Notifications</div>
+      <button class="icon-btn">⚙️</button>
+    </div>
+    <div class="notif-tabs">
+      <div class="notif-tab active">All</div>
+      <div class="notif-tab">Orders</div>
+      <div class="notif-tab">Promotions</div>
+      <div class="notif-tab">Updates</div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-img">📦</div>
+      <div class="notif-content">
+        <div class="notif-title">Your order #SH123456 has been shipped! 🎉</div>
+        <div class="notif-desc">Estimated delivery: May 20, 2024</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <div class="notif-time">10:30 AM</div>
+        <div class="notif-dot"></div>
+      </div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-img">👤</div>
+      <div class="notif-content">
+        <div class="notif-title">Vintage.day started following you.</div>
+        <div class="notif-desc">Check out their new items!</div>
+      </div>
+      <div class="notif-time">Yesterday</div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-img">⚡</div>
+      <div class="notif-content">
+        <div class="notif-title">Flash Sale! ⚡</div>
+        <div class="notif-desc">Up to 50% off on selected items. Shop now!</div>
+      </div>
+      <div class="notif-time">May 12</div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-img">⭐</div>
+      <div class="notif-content">
+        <div class="notif-title">Review reminder</div>
+        <div class="notif-desc">How was your recent purchase? Leave a review and get 20 coins!</div>
+      </div>
+      <div class="notif-time">May 10</div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-img">🏷️</div>
+      <div class="notif-content">
+        <div class="notif-title">Your coupon is expiring soon!</div>
+        <div class="notif-desc">20% off min. spend. Exp: May 15</div>
+      </div>
+      <div class="notif-time">May 8</div>
+    </div>
+  </div>
+
+  <!-- ===== LIVE AUCTION PAGE ===== -->
+  <div class="page" id="page-auction" style="padding-bottom:0;">
+    <div class="header" style="border-bottom:1px solid var(--border);padding:12px 16px;">
+      <div class="logo">
+        <span style="font-size:22px;">👗</span>
+        <div>
+          <div class="logo-text" style="font-size:20px;">Shari ♡</div>
+          <div class="logo-sub">AI STYLIST</div>
+        </div>
+      </div>
+      <div class="header-icons">
+        <button class="icon-btn">🛒<span class="badge">3</span></button>
+        <button class="icon-btn">💬<span class="badge">2</span></button>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;">
+      <button class="back-btn" onclick="showPage('home')">←</button>
+      <button style="border:1px solid var(--border);border-radius:99px;padding:8px 16px;font-size:13px;cursor:pointer;background:#fff;">❓ How it works</button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px;padding:0 16px 12px;">
+      <div class="auction-badge">🔴 Live Auction</div>
+      <div class="auction-num">#AUC12345</div>
+      <div style="flex:1;"></div>
+      <div class="watchers">👁 25 watching</div>
+    </div>
+
+    <div class="auction-img-area">
+      <div class="auction-main-img">🧥
+        <div style="position:absolute;top:12px;left:12px;background:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)">🤍</div>
+      </div>
+      <div class="auction-thumbs">
+        <div class="auction-thumb selected">🧥</div>
+        <div class="auction-thumb">🧣</div>
+        <div class="auction-thumb">✨</div>
+      </div>
+    </div>
+    <div class="auction-dots">
+      <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+
+    <div class="auction-body">
+      <div class="auction-title-row">
+        <div class="auction-title">Vintage Red Knit Cardigan</div>
+        <div style="text-align:right;">
+          <div class="ends-in">Ends in</div>
+          <div class="timer" id="timer">00:12:45</div>
+        </div>
+      </div>
+      <div style="font-size:13px;color:var(--gray);margin-top:4px;">Size: M · Good Condition</div>
+      <div class="trusted-badge">🛡 Trusted Seller</div>
+
+      <div class="bid-info">
+        <div>
+          <div class="bid-label">Current Bid</div>
+          <div class="bid-val">$15.50</div>
+          <div class="bidder-row">
+            <div class="bidder-avatar">👤</div>
+            <div class="bidder-name">softgirl.th</div>
+          </div>
+        </div>
+        <div>
+          <div class="bid-label">Next Minimum Bid</div>
+          <div class="bid-val-sm">$16.00</div>
+          <div class="bid-label" style="margin-top:12px;">Total Bids</div>
+          <div class="bid-val-sm">18 Bids</div>
+        </div>
+      </div>
+
+      <div class="bid-buttons">
+        <div class="bid-quick">$16</div>
+        <div class="bid-quick">$17</div>
+        <div class="bid-quick">$18</div>
+        <div class="bid-quick">$20</div>
+      </div>
+      <div class="bid-input-row">
+        <div class="bid-currency">$</div>
+        <input class="bid-input" type="number" placeholder="Enter your bid">
+        <button class="bid-now-btn">Bid Now</button>
+      </div>
+      <div class="bid-terms">By placing a bid, you agree to Shari's <a href="#">Terms and Conditions.</a></div>
+    </div>
+
+    <div class="auction-details">
+      <div class="auction-details-title">🏷 Auction Details</div>
+      <div class="auction-detail-row"><span class="auction-detail-label">Condition</span><span class="auction-detail-val">Good</span></div>
+      <div class="auction-detail-row"><span class="auction-detail-label">Brand</span><span class="auction-detail-val">Vintage</span></div>
+      <div class="auction-detail-row"><span class="auction-detail-label">Category</span><span class="auction-detail-val">Tops > Knitwear</span></div>
+    </div>
+    <div style="height:80px;"></div>
+
+    <!-- Bottom nav for auction page -->
+    <div style="position:sticky;bottom:0;background:#fff;border-top:1px solid var(--border);display:flex;">
+      <div class="nav-item active" onclick="showPage('home')">🏠<span>Home</span></div>
+      <div class="nav-item" onclick="showPage('categories')">⊞<span>Categories</span></div>
+      <div style="flex:1;display:flex;justify-content:center;align-items:center;padding-bottom:10px;">
+        <div class="nav-ai" onclick="showPage('ai-chat')">✦</div>
+      </div>
+      <div class="nav-item" onclick="showPage('notif')">🔔<span>Notifications</span></div>
+      <div class="nav-item" onclick="showPage('profile')">👤<span>Profile</span></div>
+    </div>
+  </div>
+
+  <!-- ===== BOTTOM NAV (global) ===== -->
+  <nav class="bottom-nav" id="global-nav">
+    <div class="nav-item active" id="nav-home" onclick="showPage('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </div>
+    <div class="nav-item" id="nav-categories" onclick="showPage('categories')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Categories
+    </div>
+    <div style="flex:1;display:flex;justify-content:center;align-items:center;padding-bottom:10px;">
+      <div class="nav-ai" onclick="showPage('ai-chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2z"/></svg>
+      </div>
+    </div>
+    <div class="nav-item" id="nav-notif" onclick="showPage('notif')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span style="position:relative;">Notifications<span class="badge" style="position:absolute;top:-8px;right:-14px;">5</span></span>
+    </div>
+    <div class="nav-item" id="nav-profile" onclick="showPage('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </div>
+  </nav>
+
+</div><!-- .phone -->
+
+<script>
+  const pageHistory = ['home'];
+
+  function showPage(name) {
+    // Hide all pages
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    // Show target
+    const target = document.getElementById('page-' + name);
+    if (target) target.classList.add('active');
+
+    // Show/hide global nav
+    const globalNav = document.getElementById('global-nav');
+    const noNav = ['item-detail','cart','checkout','ai-chat','ai-setup','auction'];
+    globalNav.style.display = noNav.includes(name) ? 'none' : 'flex';
+
+    // Update active nav
+    ['home','categories','notif','profile'].forEach(n => {
+      const el = document.getElementById('nav-' + n);
+      if (el) el.classList.toggle('active', n === name);
+    });
+
+    // Track history
+    if (pageHistory[pageHistory.length - 1] !== name) pageHistory.push(name);
+  }
+
+  // Back button via history
+  history.go = (delta) => {
+    if (delta < 0 && pageHistory.length > 1) {
+      pageHistory.pop();
+      showPage(pageHistory[pageHistory.length - 1]);
+      return true;
+    }
+    return false;
+  };
+
+  // Live auction timer
+  let seconds = 12 * 60 + 45;
+  setInterval(() => {
+    if (seconds > 0) seconds--;
+    const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const s = String(seconds % 60).padStart(2, '0');
+    const el = document.getElementById('timer');
+    if (el) el.textContent = `00:${m}:${s}`;
+  }, 1000);
+
+  // Item type toggle
+  document.querySelectorAll('.item-type').forEach(el => {
+    el.addEventListener('click', () => el.classList.toggle('selected'));
+  });
+
+  // Style pick toggle
+  document.querySelectorAll('.style-pick-item').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.style-pick-item').forEach(s => s.classList.remove('selected'));
+      el.classList.add('selected');
+      const chk = el.querySelector('.check-mark');
+      if (chk) return;
+      const mark = document.createElement('div');
+      mark.className = 'check-mark';
+      mark.textContent = '✓';
+      el.appendChild(mark);
+    });
+  });
+
+  // Notif tab toggle
+  document.querySelectorAll('.notif-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.notif-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+
+  // Bid quick select
+  document.querySelectorAll('.bid-quick').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.querySelector('.bid-input');
+      if (input) input.value = btn.textContent.replace('$', '');
+    });
+  });
+</script>
+</body>
+</html>
